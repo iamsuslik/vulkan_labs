@@ -3,9 +3,9 @@ include(FetchContent)
 
 project(vulkan-starter-app LANGUAGES C CXX)
 
-add_executable(${PROJECT_NAME} source/main.cpp source/graphics_internal.cpp source/application.cpp)
+add_executable(${PROJECT_NAME} source/main.cpp source/graphics_internal.cpp source/application.cpp source/mesh.cpp source/vk_utils.cpp)
 
-if(LINUX)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 	target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 elseif(APPLE)
 	target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
@@ -82,7 +82,16 @@ target_sources(${PROJECT_NAME} PRIVATE
 
 # Compile shaders
 find_program(GLSLC_FOUND glslc)
+find_program(GLSLANG_FOUND glslangValidator)
 if(GLSLC_FOUND)
+	set(SHADER_COMPILER ${GLSLC_FOUND})
+	set(SHADER_COMPILER_ARGS)
+elseif(GLSLANG_FOUND)
+	set(SHADER_COMPILER ${GLSLANG_FOUND})
+	set(SHADER_COMPILER_ARGS -V)
+endif()
+
+if(SHADER_COMPILER)
 	set(_SHADER_BINARIES)
 
 	macro(compile_shader SHADER_FILE)
@@ -92,8 +101,8 @@ if(GLSLC_FOUND)
 
 		add_custom_command(
 			OUTPUT ${SHADER_BINARY_PATH}
-			COMMAND glslc ${SHADER_SOURCE} -o ${SHADER_BINARY_PATH}
-			DEPENDS ${SHADER_SOURCE}
+			COMMAND ${SHADER_COMPILER} ${SHADER_COMPILER_ARGS} ${SHADER_SOURCE} -o ${SHADER_BINARY_PATH}
+			DEPENDS ${SHADER_SOURCE} ${CMAKE_SOURCE_DIR}/shaders/common.glsl
 			COMMENT "Compiling ${SHADER_FILE} shader"
 		)
 
@@ -103,8 +112,10 @@ if(GLSLC_FOUND)
 	# To compile shader file, use compile_shader function with a file name
 	# of a shader inside shaders directory. See example below:
 
-	compile_shader(shader.vert)
-	compile_shader(shader.frag)
+	compile_shader(lit.vert)
+	compile_shader(lit.frag)
+	compile_shader(unlit.vert)
+	compile_shader(unlit.frag)
 
 
 	add_custom_target(shaders DEPENDS ${_SHADER_BINARIES})
