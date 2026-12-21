@@ -568,6 +568,11 @@ bool initialize(GLFWwindow* const window) {
 		.pDepthStencilAttachment = &render_pass_depth_attachment,
 	};
 
+	// Внешняя зависимость: переход раскладки вложений в начале render pass
+	// должен ждать, пока изображение swapchain станет доступно (семафор
+	// ожидается на стадии COLOR_ATTACHMENT_OUTPUT), а запись в буфер глубины —
+	// пока закончится работа с ним в предыдущем кадре.
+	// Без неё слой синхронизации валидации сообщает SYNC-HAZARD-WRITE-AFTER-READ.
 	const VkSubpassDependency render_pass_dependency = {
 		.srcSubpass = VK_SUBPASS_EXTERNAL,
 		.dstSubpass = 0,

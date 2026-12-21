@@ -34,11 +34,32 @@ layout(std430, set = 0, binding = 2) readonly buffer SpotLightBuffer {
     SpotLight spotLights[];
 };
 
-// ----- Набор дескрипторов 1: данные конкретной модели -----
+// ----- Набор дескрипторов 1: материал (текстуры) + свойства моделей -----
+//
+// binding 0 — ДИНАМИЧЕСКИЙ uniform-буфер: в памяти лежит массив ModelUBO для всех
+// объектов, а какой элемент видит шейдер, определяет динамическое смещение,
+// переданное в vkCmdBindDescriptorSets. В GLSL объявляется как обычный UBO.
 
 layout(set = 1, binding = 0) uniform ModelUBO {
     mat4 model;         // локальные -> мировые координаты
     mat4 normalMatrix;  // transpose(inverse(model)) для нормалей
-    vec4 albedo;        // rgb — диффузный цвет материала
+    vec4 albedo;        // rgb — множитель цвета текстуры альбедо
     vec4 specular;      // rgb — цвет блика, w — коэффициент блеска (shininess)
+    vec4 emissive;      // rgb — множитель свечения, w — сила свечения
+    vec4 uvTransform;   // xy — масштаб UV (повторение), zw — сдвиг
 } object;
+
+layout(set = 1, binding = 1) uniform sampler2D albedoTexture;
+layout(set = 1, binding = 2) uniform sampler2D specularTexture;
+layout(set = 1, binding = 3) uniform sampler2D emissiveTexture;
+
+// Push-константы: управление нетривиальным сэмплированием 
+
+const uint FLAG_FANCY_SAMPLING = 1u;
+
+layout(push_constant) uniform DrawPush {
+    uint flags;
+    float time;
+    float speed;
+    float strength;
+} draw;

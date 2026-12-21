@@ -1,5 +1,7 @@
 #pragma once
 
+// Процедурная генерация геометрии: конус (вариант 9), плоскость, сфера.
+
 #include <cstdint>
 #include <vector>
 
@@ -7,9 +9,11 @@
 
 namespace mesh {
 
+
 struct Vertex {
 	float position[3];
 	float normal[3];
+	float uv[2];
 };
 
 struct MeshData {

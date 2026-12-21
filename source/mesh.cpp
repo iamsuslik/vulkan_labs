@@ -8,8 +8,8 @@ using math::Vec3;
 
 namespace {
 
-uint32_t addVertex(MeshData& md, const Vec3& p, const Vec3& n) {
-	md.vertices.push_back({ { p.x, p.y, p.z }, { n.x, n.y, n.z } });
+uint32_t addVertex(MeshData& md, const Vec3& p, const Vec3& n, float u, float v) {
+	md.vertices.push_back({ { p.x, p.y, p.z }, { n.x, n.y, n.z }, { u, v } });
 	return uint32_t(md.vertices.size() - 1);
 }
 
@@ -22,6 +22,7 @@ Vec3 normalOf(const MeshData& md, uint32_t i) {
 	const auto& v = md.vertices[i].normal;
 	return { v[0], v[1], v[2] };
 }
+
 
 void addTriangle(MeshData& md, uint32_t a, uint32_t b, uint32_t c) {
 	const Vec3 pa = positionOf(md, a), pb = positionOf(md, b), pc = positionOf(md, c);
@@ -40,30 +41,34 @@ MeshData cone(uint32_t segments, float radius, float height) {
 	MeshData md;
 	const float half_h = height * 0.5f;
 
-	// Нормаль боковой поверхности конуса в точке с углом a
+	
+
 	auto side_normal = [&](float a) {
 		return math::normalize(Vec3{ height * std::cos(a), radius, height * std::sin(a) });
 	};
 
-	// Боковая поверхность
+	// Боковая поверхность 
 	for (uint32_t i = 0; i < segments; ++i) {
 		const float a0 = 2.0f * math::pi * float(i) / float(segments);
 		const float a1 = 2.0f * math::pi * float(i + 1) / float(segments);
 		const float am = 0.5f * (a0 + a1);
 
-		const uint32_t apex = addVertex(md, { 0.0f, half_h, 0.0f }, side_normal(am));
-		const uint32_t v0 = addVertex(md, { radius * std::cos(a0), -half_h, radius * std::sin(a0) }, side_normal(a0));
-		const uint32_t v1 = addVertex(md, { radius * std::cos(a1), -half_h, radius * std::sin(a1) }, side_normal(a1));
+		
+		const float u0 = float(i) / float(segments), u1 = float(i + 1) / float(segments);
+		const uint32_t apex = addVertex(md, { 0.0f, half_h, 0.0f }, side_normal(am), 0.5f * (u0 + u1), 1.0f);
+		const uint32_t v0 = addVertex(md, { radius * std::cos(a0), -half_h, radius * std::sin(a0) }, side_normal(a0), u0, 0.0f);
+		const uint32_t v1 = addVertex(md, { radius * std::cos(a1), -half_h, radius * std::sin(a1) }, side_normal(a1), u1, 0.0f);
 		addTriangle(md, apex, v0, v1);
 	}
 
 	// Основание
 	const Vec3 down{ 0.0f, -1.0f, 0.0f };
-	const uint32_t center = addVertex(md, { 0.0f, -half_h, 0.0f }, down);
+	const uint32_t center = addVertex(md, { 0.0f, -half_h, 0.0f }, down, 0.5f, 0.5f);
 	const uint32_t ring = uint32_t(md.vertices.size());
 	for (uint32_t i = 0; i < segments; ++i) {
 		const float a = 2.0f * math::pi * float(i) / float(segments);
-		addVertex(md, { radius * std::cos(a), -half_h, radius * std::sin(a) }, down);
+		const float c = std::cos(a), s = std::sin(a);
+		addVertex(md, { radius * c, -half_h, radius * s }, down, 0.5f + 0.5f * c, 0.5f + 0.5f * s);
 	}
 	for (uint32_t i = 0; i < segments; ++i) {
 		addTriangle(md, center, ring + i, ring + (i + 1) % segments);
@@ -79,9 +84,9 @@ MeshData plane(float size, uint32_t subdivisions) {
 
 	for (uint32_t z = 0; z < n; ++z) {
 		for (uint32_t x = 0; x < n; ++x) {
-			const float fx = (float(x) / float(subdivisions) - 0.5f) * size;
-			const float fz = (float(z) / float(subdivisions) - 0.5f) * size;
-			addVertex(md, { fx, 0.0f, fz }, up);
+			const float u = float(x) / float(subdivisions);
+			const float v = float(z) / float(subdivisions);
+			addVertex(md, { (u - 0.5f) * size, 0.0f, (v - 0.5f) * size }, up, u, v);
 		}
 	}
 
@@ -107,7 +112,7 @@ MeshData sphere(uint32_t slices, uint32_t stacks, float radius) {
 		for (uint32_t sl = 0; sl <= slices; ++sl) {
 			const float theta = 2.0f * math::pi * float(sl) / float(slices);
 			const Vec3 n{ std::sin(phi) * std::cos(theta), std::cos(phi), std::sin(phi) * std::sin(theta) };
-			addVertex(md, n * radius, n);
+			addVertex(md, n * radius, n, float(sl) / float(slices), float(st) / float(stacks));
 		}
 	}
 
@@ -118,8 +123,8 @@ MeshData sphere(uint32_t slices, uint32_t stacks, float radius) {
 			const uint32_t i1 = i0 + 1;
 			const uint32_t i2 = i0 + row;
 			const uint32_t i3 = i2 + 1;
-			if (st != 0) addTriangle(md, i0, i2, i1);              // у полюсов треугольники
-			if (st != stacks - 1) addTriangle(md, i1, i2, i3);     // вырождаются — пропускаем
+			if (st != 0) addTriangle(md, i0, i2, i1);
+			if (st != stacks - 1) addTriangle(md, i1, i2, i3);
 		}
 	}
 

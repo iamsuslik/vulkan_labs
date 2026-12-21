@@ -1,4 +1,5 @@
 build-*/
 shaders/*.spv
-imgui.ini.vs/ 
-.vs/ 
+imgui.ini
+.vs/
+.vscode/

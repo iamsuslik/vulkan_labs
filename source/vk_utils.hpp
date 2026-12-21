@@ -1,6 +1,7 @@
 #pragma once
 
 
+
 #include <cstdint>
 #include <vector>
 
@@ -20,9 +21,34 @@ bool createHostBuffer(VkDeviceSize size, VkBufferUsageFlags usage, const void* d
 void upload(Buffer& buffer, const void* data, VkDeviceSize size, VkDeviceSize offset = 0);
 void destroy(Buffer& buffer);
 
+
+bool initialize();
+void shutdown();
+
+
+bool createDeviceBuffer(VkDeviceSize size, VkBufferUsageFlags usage, const void* data, Buffer& out);
+
+
+VkCommandBuffer beginOneTimeCommands();
+void endOneTimeCommands(VkCommandBuffer cmd);
+
+struct Texture {
+	VkImage image = VK_NULL_HANDLE;
+	VmaAllocation allocation = VK_NULL_HANDLE;
+	VkImageView view = VK_NULL_HANDLE;
+	uint32_t width = 0, height = 0, mip_levels = 1;
+};
+
+
+bool createTexture(const void* rgba_pixels, uint32_t width, uint32_t height, VkFormat format,
+                   bool generate_mips, Texture& out);
+
+bool loadTexture(const char* path, VkFormat format, Texture& out);
+void destroy(Texture& texture);
+
 VkShaderModule loadShaderModule(const char* path);
 
-
+// Описание графического конвейера
 struct PipelineDesc {
 	const char* vertex_shader = nullptr;
 	const char* fragment_shader = nullptr;

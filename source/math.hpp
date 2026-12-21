@@ -70,7 +70,7 @@ struct Mat4 {
 		return r;
 	}
 
-	// Повороты против часовой стрелки, если смотреть с конца оси на начало
+	// Повороты против часовой стрелки
 	static Mat4 rotateX(float rad) {
 		Mat4 r = identity();
 		const float c = std::cos(rad), s = std::sin(rad);
@@ -103,7 +103,7 @@ struct Mat4 {
 		return r;
 	}
 
-	// Обратная матрица через алгебраические дополнения (adjugate / det).
+	// Обратная матрица через алгебраические дополнения (adjugate / det)
 	static Mat4 inverse(const Mat4& a) {
 		const float* m = a.m;
 		float inv[16];
@@ -133,15 +133,14 @@ struct Mat4 {
 		return r;
 	}
 
-	// Матрица вида «камера в eye смотрит на target».
-	// Строки поворотной части — базис камеры (right, up, -forward),
-	// перенос — проекция -eye на этот базис.
+	
+
 	static Mat4 lookAt(const Vec3& eye, const Vec3& target, const Vec3& world_up) {
-		const Vec3 f = normalize(target - eye);           // вперёд
-		Vec3 s = cross(f, world_up);                       // вправо
+		const Vec3 f = normalize(target - eye);
+		Vec3 s = cross(f, world_up);
 		if (length(s) < 1e-5f) s = cross(f, Vec3{ 0.0f, 0.0f, 1.0f });
 		s = normalize(s);
-		const Vec3 u = cross(s, f);                        // вверх
+		const Vec3 u = cross(s, f);
 
 		Mat4 r = identity();
 		r.m[0] = s.x;  r.m[4] = s.y;  r.m[8]  = s.z;
@@ -153,8 +152,7 @@ struct Mat4 {
 		return r;
 	}
 
-	// Матрица для нормалей: (M^-1)^T. Без неё при неравномерном масштабе
-	// нормали перестали бы быть перпендикулярны поверхности.
+	// Матрица для нормалей: (M^-1)^T
 	static Mat4 normalMatrix(const Mat4& model) {
 		Mat4 r = transpose(inverse(model));
 		r.m[12] = r.m[13] = r.m[14] = 0.0f;
@@ -169,11 +167,7 @@ struct Mat4 {
 		         m[2] * p.x + m[6] * p.y + m[10] * p.z + m[14] };
 	}
 
-	// Перспективная проекция (правая СК, глубина [0;1], Y вниз как в Vulkan).
-	// Точка (x, y, z) в пространстве камеры (z < 0 перед камерой) переходит в
-	//   x_clip = f/aspect * x,   y_clip = -f * y,
-	//   z_clip = far/(near-far) * z + near*far/(near-far),   w_clip = -z
-	// После деления на w: z_ndc = 0 на near и 1 на far.
+	// Перспективная проекция
 	static Mat4 perspective(float fov_y_rad, float aspect, float z_near, float z_far) {
 		Mat4 r;
 		const float f = 1.0f / std::tan(fov_y_rad * 0.5f);
@@ -185,8 +179,7 @@ struct Mat4 {
 		return r;
 	}
 
-	// Ортографическая проекция: параллелепипед [l;r]x[b;t]x[-near;-far]
-	// линейно отображается в NDC [-1;1]x[1;-1]x[0;1]. w остаётся равным 1.
+	// Ортографическая проекция
 	static Mat4 ortho(float left, float right, float bottom, float top, float z_near, float z_far) {
 		Mat4 r;
 		r.m[0] = 2.0f / (right - left);
