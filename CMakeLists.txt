@@ -3,9 +3,9 @@ include(FetchContent)
 
 project(vulkan-starter-app LANGUAGES C CXX)
 
-add_executable(${PROJECT_NAME} source/main.cpp source/graphics_internal.cpp source/application.cpp)
+add_executable(${PROJECT_NAME} source/main.cpp source/graphics_internal.cpp source/application.cpp source/math.hpp)
 
-if(LINUX)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 	target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 elseif(APPLE)
 	target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
@@ -81,8 +81,18 @@ target_sources(${PROJECT_NAME} PRIVATE
 )
 
 # Compile shaders
+# Используется glslc из Vulkan SDK, а если его нет — glslangValidator
 find_program(GLSLC_FOUND glslc)
+find_program(GLSLANG_FOUND glslangValidator)
 if(GLSLC_FOUND)
+	set(SHADER_COMPILER ${GLSLC_FOUND})
+	set(SHADER_COMPILER_ARGS)
+elseif(GLSLANG_FOUND)
+	set(SHADER_COMPILER ${GLSLANG_FOUND})
+	set(SHADER_COMPILER_ARGS -V)
+endif()
+
+if(SHADER_COMPILER)
 	set(_SHADER_BINARIES)
 
 	macro(compile_shader SHADER_FILE)
@@ -92,7 +102,7 @@ if(GLSLC_FOUND)
 
 		add_custom_command(
 			OUTPUT ${SHADER_BINARY_PATH}
-			COMMAND glslc ${SHADER_SOURCE} -o ${SHADER_BINARY_PATH}
+			COMMAND ${SHADER_COMPILER} ${SHADER_COMPILER_ARGS} ${SHADER_SOURCE} -o ${SHADER_BINARY_PATH}
 			DEPENDS ${SHADER_SOURCE}
 			COMMENT "Compiling ${SHADER_FILE} shader"
 		)
